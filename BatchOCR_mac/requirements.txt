@@ -1,0 +1,27 @@
+# BatchOCR v4 (macOS) — 4 motoare rapide: OS Native (Apple Vision), Tesseract, RapidOCR (PP-OCRv5 ONNX), Docling.
+
+PyMuPDF>=1.23.0
+pytesseract>=0.3.10
+Pillow>=10.0.0
+pywebview>=5.3
+pyobjc-core>=10.0
+pyobjc-framework-Cocoa>=10.0
+pyobjc-framework-WebKit>=10.0
+pyobjc-framework-Vision>=10.0
+pyobjc-framework-Quartz>=10.0
+ocrmac>=1.0.0
+spylls>=0.1.7
+python-docx>=1.1.0
+pdf2docx>=0.5.8
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# RapidOCR (PP-OCRv5 Latin pe ONNX Runtime — rapid pe CPU)
+rapidocr>=2.0.0
+onnxruntime>=1.18.0
+
+# Docling (structură & tabele, cu backend nativ Apple Vision / RapidOCR / Tesseract)
+docling>=2.10.0,<3.0
+docling-core>=2.0.0
+docling-ibm-models>=3.0.0
+

@@ -1,0 +1,13 @@
+# Windows CPython 3.13 x64 baseline. Install CPU Torch first; see CPU_BUILD.md.
+-c constraints-cpu-cp313.txt
+-r requirements.txt
+torch==2.11.0+cpu
+torchvision==0.26.0+cpu
+transformers==4.57.3
+accelerate==1.13.0
+# JSON-schema IRI validation needs the grammar data collected by BatchOCR.spec.
+rfc3987-syntax==1.1.0
+lark==1.3.1
+pyinstaller==6.19.0
+pyinstaller-hooks-contrib==2026.3
+pytest==9.0.3

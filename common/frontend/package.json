@@ -1,0 +1,14 @@
+{
+  "name": "batchocr-frontend",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.mjs",
+    "test:restart": "node --test tests/preferences-restart.test.mjs"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.15",
+    "vite": "^6.0.0"
+  }
+}

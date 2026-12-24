@@ -1,0 +1,18 @@
+# Dependențe minime pentru dezvoltare și rularea testelor (pytest common/tests)
+# pe orice mașină, fără runtime-urile AI mari.
+#
+#   python -m pip install -r requirements-dev.txt
+#
+# Fără opencv-python și spylls testele de detecție coloane/tabele și de
+# corecție ortografică pică, iar aplicația dezactivează tăcut acele funcții.
+
+pytest>=7.0
+PyMuPDF>=1.23.0
+Pillow>=10.0.0
+numpy>=1.24.0
+opencv-python>=4.8.0
+spylls>=0.1.7
+python-docx>=1.1.0
+
+# Opțional: necesar doar pentru a porni GUI-ul (main.py), nu pentru teste.
+# pywebview>=5.3

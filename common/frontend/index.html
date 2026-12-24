@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BatchOCR</title>
+  <link rel="icon" type="image/png" href="./src/assets/logo.png" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- App header — comenzi -->
+    <header class="app-header">
+      <div class="app-title-wrap">
+        <h1 class="app-title">BatchOCR</h1>
+      </div>
+      <div class="header-sep"></div>
+      <select id="header-profile-select" class="header-profile" hidden></select>
+      <div class="header-sep"></div>
+      <button id="btn-add-hot-folder" class="btn" hidden>+ Hot folder</button>
+      <button id="btn-add-folder" class="btn btn-primary">+ Folder</button>
+      <button id="btn-add-file" class="btn btn-primary">+ Fișier</button>
+      <button id="btn-clear-sources" class="btn btn-danger">Clear</button>
+      <div class="header-spacer"></div>
+      <button id="btn-mode-preprocess" class="btn" type="button">Preprocesare</button>
+      <button id="btn-mode-postprocess" class="btn" type="button">Postprocesare</button>
+      <button id="btn-settings-open" class="btn">Setări</button>
+      <button id="btn-log-open" class="btn">Log</button>
+      <button id="btn-start" class="btn btn-start" disabled>Pornește</button>
+    </header>
+
+    <main class="atelier-workspace">
+      <aside class="queue-panel">
+    <!-- Fișiere — drag & drop, checkbox, delete -->
+    <section id="scanned-card" class="card">
+      <div class="card-header">
+        <h2>Fișiere <span id="scanned-count" class="subtle"></span></h2>
+        <div class="btn-group">
+          <button id="btn-sel-all" class="btn">Toate</button>
+          <button id="btn-sel-none" class="btn">Niciuna</button>
+          <button id="btn-sel-invert" class="btn">Inversează</button>
+        </div>
+      </div>
+      <ul id="scanned-list" class="scanned-list">
+        <li class="placeholder">Trage fișiere sau foldere aici</li>
+      </ul>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- Setări — reorganizat pe secțiuni logice cu hinturi detaliate  -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="settings-drawer" class="options settings-drawer" aria-label="Setări OCR">
+      <div class="settings-drawer-header">
+        <div>
+          <h2>Setări</h2>
+          <span class="subtle">Modificările se aplică jobului curent și devin valori implicite pentru următoarele porniri</span>
+          <span id="runtime-data-dir" class="subtle"></span>
+        </div>
+        <button id="btn-runtime-data-dir-open" class="btn" type="button">Date locale</button>
+        <button id="btn-settings-close" class="btn" type="button">Închide</button>
+      </div>
+
+      <!-- ═══ 1. PROFIL ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Profil</div>
+        <div class="settings-hint">Salvează, încarcă, importă sau exportă setări complete (motor, limbi, export, preprocesare). Profilele se păstrează în folderul local de date al aplicației și pot fi partajate prin JSON.</div>
+        <select id="profile-select" class="select" style="flex:1;min-width:160px;">
+          <option value="">Profil nesalvat</option>
+        </select>
+        <button id="btn-profile-load" class="btn" title="Încarcă profilul selectat">Încarcă</button>
+        <button id="btn-profile-add-json" class="btn" title="Importă un profil BatchOCR sau profil layout din JSON">Adaugă profil</button>
+        <button id="btn-profile-export-json" class="btn" title="Exportă setările curente într-un profil JSON">Exportă profil</button>
+        <button id="btn-profile-save" class="btn btn-primary">Salvează</button>
+        <button id="btn-profile-delete" class="btn btn-danger">Șterge</button>
+      </div>
+
+      <!-- ═══ 1b. ȘABLOANE LAYOUT ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Șablon layout</div>
+        <div class="settings-hint">Șabloanele layout descriu zonele paginii (regiuni, ordine de citire, strategie OCR) și se importă din JSON. Importul creează și un profil cu șablonul atașat; selecția de aici se salvează în setări.</div>
+        <select id="layout-template-select" class="select" style="flex:1;min-width:160px;">
+          <option value="">(fără șablon)</option>
+        </select>
+        <button id="btn-layout-template-import" class="btn" title="Importă un șablon layout din JSON">Importă șablon</button>
+        <button id="btn-layout-template-delete" class="btn btn-danger" title="Șterge șablonul selectat din lista locală">Șterge</button>
+        <span id="layout-template-status" class="opt-hint"></span>
+      </div>
+
+      <!-- ═══ 2. MOTOR OCR ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Motor OCR</div>
+        <div class="settings-hint">BatchOCR v4 include 4 motoare: OS Native (Apple Vision / Windows OCR), Tesseract, RapidOCR (ONNX, model ales după alfabet) și Docling (structură &amp; tabele).</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <select id="engine-select" class="select">
+          </select>
+          <button id="btn-compare-engines" class="btn" type="button" title="Rulează pagina curentă prin motoarele rapide alăturat pentru a alege cel mai bun rezultat">Compară motoare</button>
+          <span id="engine-hint" class="subtle"></span>
+        </div>
+        <div id="docling-options-row" class="settings-sub-row" style="display:none;flex-wrap:wrap;">
+          <span class="label-sm">Backend OCR Docling:</span>
+          <select id="docling-ocr-backend" class="select">
+            <option value="auto" selected>Auto (cel mai rapid)</option>
+            <option value="rapidocr">RapidOCR (ONNX)</option>
+            <option value="os_native">Apple Vision (macOS)</option>
+            <option value="tesseract">Tesseract</option>
+          </select>
+          <span class="opt-hint">Backend-ul folosit de Docling pentru pagini scanate fără text.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Limbi:</span>
+          <select id="language-select" class="select">
+            <option value="ron+eng">Română + English</option>
+            <option value="ron">Română</option><option value="eng">English</option>
+            <option value="fra">Français</option><option value="deu">Deutsch</option>
+            <option value="ita">Italiano</option><option value="spa">Español</option>
+            <option value="hun">Magyar</option><option value="por">Português</option>
+            <option value="nld">Nederlands</option><option value="pol">Polski</option>
+            <option value="ces">Čeština</option><option value="slk">Slovenčina</option>
+            <option value="ukr">Українська</option><option value="rus">Русский</option>
+            <option value="tur">Türkçe</option><option value="bul">Български</option>
+            <option value="hrv">Hrvatski</option><option value="srp">Српски</option>
+            <option value="ell">Ελληνικά</option><option value="lat">Latină</option>
+          </select>
+          <input id="language-custom-input" class="text-input compact-input" style="min-width:190px;" placeholder="limbi custom: ron+eng+deu" />
+          <span id="language-status" class="subtle"></span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Tip fișiere:</span>
+          <select id="input-kind-select" class="select">
+            <option value="both">PDF + imagini</option>
+            <option value="pdf">Doar PDF</option>
+            <option value="image">Doar imagini</option>
+          </select>
+          <span class="label-sm">La surse noi:</span>
+          <select id="scan-add-policy" class="select">
+            <option value="rescan">Rescanează lista</option>
+            <option value="replace">Înlocuiește lista</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ═══ 3. EXPORT ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Export</div>
+        <div class="settings-hint">Alege ce fișiere se generează după OCR. Poți selecta orice combinație — TXT, DOCX, HTML, PDF căutabil etc.</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <label class="checkbox-label"><input type="checkbox" id="fmt-txt" checked /> .txt <span class="opt-hint">text simplu, fără formatare</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="fmt-docx" /> .docx (Word) <span class="opt-hint">document formatat, cu tabele și titluri</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="fmt-html" /> .html <span class="opt-hint">text OCR în pagină HTML, cu tabele reale</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="fmt-md" /> .md <span class="opt-hint">Markdown curat cu titluri și tabele (RAG / NotebookLM / Obsidian)</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="fmt-json" /> .json <span class="opt-hint">JSON structurat per pagină, paragrafe, bbox și încredere</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="fmt-pdf" /> PDF căutabil <span class="opt-hint">PDF-ul original + strat text invizibil + bookmark-uri automate</span></label>
+        </div>
+        <!-- PDF options -->
+        <div id="pdf-options-row" class="settings-sub-row" style="display:none;">
+          <span class="label-sm">PDF:</span>
+          <select id="pdf-mode-select" class="select"><option value="searchable">Căutabil standard</option><option value="pdfa">PDF/A-2b (arhivare)</option></select>
+          <span class="opt-hint">PDF/A = format arhivabil pe termen lung</span>
+          <select id="pdf-text-policy-select" class="select"><option value="ocr">Adaugă strat OCR</option><option value="skip_text">Sari dacă are text</option><option value="force_ocr">Force OCR</option><option value="redo_ocr">Refă OCR existent</option></select>
+          <span class="opt-hint">skip = nu procesa PDF-uri care au deja text | force = fă OCR chiar dacă există text | refă = șterge stratul vechi și pune unul nou</span>
+          <select id="pdf-optimize-select" class="select"><option value="standard">Optimizare standard</option><option value="none">Fără optimizare</option><option value="strong">Optimizare puternică</option></select>
+          <span class="opt-hint">optimizarea comprimă PDF-ul final. Standard = echilibrat. Strong = fișier mai mic dar mai lent.</span>
+        </div>
+        <!-- DOCX options -->
+        <div id="docx-level-row" class="settings-sub-row" style="display:none;">
+          <span class="label-sm">Stil DOCX:</span>
+          <label class="checkbox-label"><input type="radio" name="docx-level" value="0" checked /> DOCX sigur</label>
+          <label class="checkbox-label"><input type="radio" name="docx-level" value="1" /> Liste / tabele</label>
+          <label class="checkbox-label"><input type="radio" name="docx-level" value="2" /> Titluri prudente</label>
+          <label class="checkbox-label"><input type="radio" name="docx-level" value="3" /> Layout experimental</label>
+          <div class="opt-hint">Nivel 0 = text simplu din TXT. Nivel 1 = liste și tabele din același text. Nivel 2 = adaugă titluri doar când structura trece verificarea față de TXT. Nivel 3 = layout din PDF cu text nativ, dacă păstrează textul corectat. Scanurile, diferențele de text, anonimizarea și excluderea header/footer folosesc DOCX sigur; motivul este raportat.</div>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          <label class="checkbox-label"><input type="checkbox" id="spell-check" checked /> Corecție automată (Hunspell RO)</label>
+          <label class="checkbox-label"><input type="checkbox" id="restore-diacritics" /> Restaurare diacritice RO</label>
+          <label class="checkbox-label"><input type="checkbox" id="join-hyphenated-lines" checked /> Unește despărțiri în silabe</label>
+          <label class="checkbox-label"><input type="checkbox" id="overwrite" checked /> Suprascrie fișiere existente</label>
+          <label class="checkbox-label"><input type="checkbox" id="exclude-hf" /> Ignoră header/footer</label>
+          <label class="checkbox-label"><input type="checkbox" id="remove-detected-hf" /> Elimină header/footer repetitiv</label>
+          <span class="opt-hint">Header/footer = exclude din OCR zona de sus/jos sau elimină automat antetele/subsolurile repetitive detectate între pagini.</span>
+        </div>
+        <div id="hf-ratios" class="hf-ratios" style="display:none;margin-top:4px;">
+          <label class="inline-label">Header top: <input type="number" id="header-pct" min="0" max="30" step="1" value="4" />%</label>
+          <label class="inline-label">Footer bottom: <input type="number" id="footer-pct" min="0" max="30" step="1" value="4" />%</label>
+          <label class="checkbox-label"><input type="checkbox" id="hf-header-first-only" /> Header doar pe prima pagină</label>
+          <label class="checkbox-label"><input type="checkbox" id="hf-footer-first-only" /> Footer doar pe prima pagină</label>
+          <span class="opt-hint">bifează dacă headerul/footerul apare doar pe prima pagină. Pe restul paginilor se aplică OCR normal.</span>
+        </div>
+      </div>
+
+      <!-- ═══ 4. PREPROCESARE ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Preprocesare imagine</div>
+        <div class="settings-hint">Curăță imaginea înainte de OCR. Ajută la scanări slabe sau îmbătrânite. Pentru PDF-uri digitale clare, dezactivează — e mai rapid.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <label class="checkbox-label"><input type="checkbox" id="prep-enabled" checked /> <strong>aplică filtrele imaginii</strong></label>
+          <span class="opt-hint">când e debifat, niciuna din setările de mai jos nu se aplică — imaginea rămâne originală</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Corecții:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-autorotate" checked /> auto-rotate</label>
+          <span class="opt-hint">rotește automat paginile scanate invers (90°/180°/270° — ONNX PP-LCNet sau Tesseract OSD)</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-deskew" checked /> deskew</label>
+          <span class="opt-hint">îndreaptă textul înclinat (corecție fină de unghi)</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-autocrop" /> auto-crop margini</label>
+          <span class="opt-hint">decupează automat benzile negre de la capacul scannerului (conservator, max 12%/latură)</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-punch-holes" /> elimină perforații</label>
+          <span class="opt-hint">curăță găurile negre circulare de biblioraft din marginile paginilor scanate</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Denoise:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-denoise" checked /> activ</label>
+          <span class="opt-hint">reduce petele, zgârieturile și zgomotul de fundal. Forța (h) = cât de agresiv e filtrul (3 = abia perceptibil, 30 = curățare maximă). Valori mici păstrează diacriticele.</span>
+          <label class="inline-label">Forță (h): <input type="range" id="prep-denoise-h" min="3" max="30" step="1" value="5" /> <input type="number" id="prep-denoise-h-num" min="3" max="30" value="5" class="compact-num" style="width:48px;" /></label>
+          <select id="prep-denoise-method" class="select"><option value="auto">auto</option><option value="median">median blur</option><option value="bilateral">bilateral</option><option value="nlm">non-local means</option></select>
+          <span class="opt-hint"><strong>auto</strong> = alege singur. <strong>median</strong> = rapid, bun pentru zgomot salt-and-pepper. <strong>bilateral</strong> = păstrează muchiile (recomandat pentru diacritice). <strong>NLM</strong> = cel mai puternic, dar mai lent.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Binarizare:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-binarize" checked /> activă</label>
+          <span class="opt-hint">transformă imaginea în alb-negru pur. Elimină tonurile de gri și umbrele. Bun pentru text, rău pentru poze.</span>
+          <select id="prep-binarize-method" class="select"><option value="adaptive">adaptive</option><option value="otsu">otsu</option><option value="global">global</option></select>
+          <span class="opt-hint"><strong>adaptive</strong> = cel mai bun pentru scanări cu iluminare neuniformă (pragul se ajustează local). <strong>otsu</strong> = alege automat un prag global. <strong>global</strong> = prag fix. Bloc = dimensiunea ferestrei (mai mare = mai puțin sensibil la zgomot). C = constantă (negativ = mai mult negru, pozitiv = mai mult alb).</span>
+          <label class="inline-label">Bloc: <input type="number" id="prep-adaptive-block" min="15" max="99" step="2" value="31" /></label>
+          <label class="inline-label">C: <input type="number" id="prep-adaptive-c" min="-20" max="30" step="1" value="15" /></label>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Îmbunătățiri:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-clahe" /> CLAHE</label>
+          <span class="opt-hint">Contrast Limited Adaptive Histogram Equalization — îmbunătățește contrastul local. Esențial pentru documente cu iluminare neuniformă și pentru păstrarea diacriticelor mici (ă, ș, ț).</span>
+          <label class="inline-label">Clip: <input type="range" id="prep-clahe-clip" min="0.5" max="5" step="0.1" value="2" /> <input type="number" id="prep-clahe-clip-num" min="0.5" max="5" step="0.1" value="2" class="compact-num" style="width:52px;" /></label>
+          <label class="checkbox-label"><input type="checkbox" id="prep-sharpen" /> sharpen</label>
+          <span class="opt-hint">filtru de accentuare a muchiilor (unsharp mask). Face diacriticele și literele subțiri mai clare. Forță mare = halouri/artefacte.</span>
+          <label class="inline-label">Forță: <input type="range" id="prep-sharpen-strength" min="0.1" max="3" step="0.1" value="1" /> <input type="number" id="prep-sharpen-strength-num" min="0.1" max="3" step="0.1" value="1" class="compact-num" style="width:52px;" /></label>
+          <label class="checkbox-label"><input type="checkbox" id="prep-illum-norm" /> normalizare iluminare</label>
+          <span class="opt-hint">elimină umbrele și vignetarea împărțind imaginea la o versiune blurată a ei. Bun pentru fotografii de documente sau scanări cu umbre.</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-morph-open" /> morph open (curățare)</label>
+          <span class="opt-hint">șterge petele mici albe (zgomot punctiform) fără să atingă diacriticele. Safe pentru text.</span>
+          <label class="inline-label">Kernel: <input type="number" id="prep-morph-open-kernel" min="2" max="5" step="1" value="2" class="compact-num" style="width:48px;" /></label>
+          <label class="checkbox-label"><input type="checkbox" id="prep-morph-repair" /> morph repair (dilatare)</label>
+          <span class="opt-hint">dilatare ușoară — repară litere întrerupte sau subțiate de binarizare. ⚠ La kernel > 2 poate lipi diacriticele de litere.</span>
+          <label class="inline-label">Kernel: <input type="number" id="prep-morph-repair-kernel" min="2" max="3" step="1" value="2" class="compact-num" style="width:48px;" /></label>
+          <label class="checkbox-label"><input type="checkbox" id="prep-upscale" /> upscale 2x</label>
+          <span class="opt-hint">mărește imaginea de 2x înainte de OCR. Diacriticele și textul mic devin mai clare. Consumă mai mult RAM și e mai lent.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Tabele:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-table-detect" /> detectare automată</label>
+          <span class="opt-hint">În preview poți confirma zona, schimba tipul în tabel și regla rândurile/coloanele. Tesseract OCR-izează apoi fiecare celulă separat.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Figuri:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-figure-detect" /> detectare automată</label>
+          <span class="opt-hint">Figurile/pozele confirmate pot fi marcate ca zone care nu se OCR-izează, ca să nu intre zgomot în text.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Ștampile / scris de mână:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-stamp-detect" /> detectare automată</label>
+          <label class="checkbox-label"><input type="checkbox" id="prep-remove-stamps" /> elimină înainte de OCR</label>
+          <span class="opt-hint">Ștampilele sau zonele de scris de mână confirmate se curăță înainte de OCR. Zonele pot fi corectate manual în preview.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Scanner:</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-skipblank" /> pagini goale</label>
+          <span class="opt-hint">sari peste paginile complet albe (utile la scanări duplex unde apar pagini goale între documente)</span>
+          <select id="prep-duplex-rotate" class="select"><option value="none">duplex normal</option><option value="even180">pare 180°</option><option value="odd180">impare 180°</option></select>
+          <span class="opt-hint">pentru scanere duplex care scanează verso-ul invers: alege ce pagini să fie rotite 180° (pare = paginile 2,4,6...; impare = 1,3,5...)</span>
+          <label class="checkbox-label"><input type="checkbox" id="prep-splitblank" /> split la goale</label>
+          <span class="opt-hint">împarte automat un PDF scanat mare în documente separate, folosind paginile goale ca delimitatori. Fiecare segment devine un fișier separat (_part01, _part02...).</span>
+          <input type="text" id="prep-split-ranges" class="text-input compact-input" placeholder="1-3;4-8" style="width:100px;" />
+          <span class="opt-hint">split manual: scrie intervalele de pagini separate prin ; — exemplu "1-3;4-8" produce 2 output-uri (pag 1-3 și pag 4-8). Are prioritate peste split la goale.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">DPI:</span>
+          <input type="number" id="prep-dpi" min="120" max="600" step="50" value="300" style="width:70px;" />
+          <span class="opt-hint">rezoluția la care se randează PDF-ul înainte de OCR. 150 = rapid dar text mic poate fi ilizibil. 300 = echilibrat (recomandat). 600 = calitate maximă dar lent și consumă mult RAM.</span>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Preview:</span>
+          <button id="btn-page-selection" class="btn" type="button" title="Selectează pagini și rotații pentru primul fișier bifat">Pagini / rotații</button>
+          <button id="btn-preproc-preview" class="btn" type="button">Editare preprocesare</button>
+        </div>
+      </div>
+
+      <!-- ═══ 5. ANONIMIZARE ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Anonimizare</div>
+        <div class="settings-hint">Redactează automat datele personale din textul OCR înainte de export. Folosește regex + dicționar de nume românești (~350). Nu trimite date în cloud. La export PDF, documentul este rasterizat, iar zonele detectate sunt redactate definitiv în pixeli. <strong>Verifică fiecare pagină</strong> înainte de distribuire — detectarea automată poate omite date.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <label class="checkbox-label"><input type="checkbox" id="anon-enabled" /> <strong>activă</strong></label>
+          <select id="anon-name-mode" class="select">
+            <option value="hybrid">Nume: hibrid local</option>
+            <option value="rules">Nume: reguli rapide</option>
+          </select>
+        </div>
+        <div class="settings-sub-row">
+          <span class="label-sm">Ce se redactează:</span>
+          <label class="checkbox-label"><input type="checkbox" id="anon-name" checked /> nume</label>
+          <label class="checkbox-label"><input type="checkbox" id="anon-cnp" checked /> CNP</label>
+          <label class="checkbox-label"><input type="checkbox" id="anon-address" checked /> adresă</label>
+          <label class="checkbox-label"><input type="checkbox" id="anon-phone" checked /> telefon</label>
+          <label class="checkbox-label"><input type="checkbox" id="anon-email" checked /> email</label>
+          <label class="checkbox-label"><input type="checkbox" id="anon-id-series" checked /> serie act</label>
+        </div>
+      </div>
+
+      <!-- ═══ 6. DIAGNOSTIC ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Diagnostic</div>
+        <div class="settings-hint">Verifică instalarea locală: OS Native (Apple Vision / Windows OCR), Tesseract, RapidOCR ONNX, Docling, OpenCV și dicționarele Hunspell.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button id="btn-diagnostics-refresh" class="btn" type="button">Verifică</button>
+          <button id="btn-diagnostics-export" class="btn" type="button">Export JSON</button>
+          <span id="diagnostics-status" class="subtle"></span>
+        </div>
+        <div id="diagnostics-issues" class="diagnostics-issues" hidden></div>
+        <pre id="diagnostics-report" class="diagnostics-report" hidden></pre>
+      </div>
+
+      <!-- ═══ 6. HOT FOLDER ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Hot Folder (automatizare)</div>
+        <div class="settings-hint">Monitorizează folderele sursă și procesează automat fișierele noi. Util pentru scanner: pui documentul, aștepți să se stabilizeze fișierul, OCR-ul pornește singur.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <label class="checkbox-label"><input type="checkbox" id="hot-enabled" /> urmărește sursele</label>
+          <label class="inline-label">Verifică la: <input type="number" id="hot-interval" min="3" max="3600" step="1" value="10" />s</label>
+          <label class="inline-label">Fișier stabil: <input type="number" id="hot-settle" min="1" max="3600" step="1" value="8" />s</label>
+          <button id="btn-hot-save" class="btn btn-primary">Salvează</button>
+          <button id="btn-hot-now" class="btn">Pornește acum</button>
+          <span id="hot-status" class="subtle"></span>
+        </div>
+      </div>
+
+      <!-- ═══ 7. JOBURI ═══ -->
+      <div class="settings-section">
+        <div class="settings-section-title">Istoric joburi</div>
+        <div class="settings-hint">Joburile procesate sunt salvate în folderul local de date al aplicației. Poți relua un job întrerupt, reîncerca fișierele eșuate, sau exporta istoricul ca CSV.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button id="btn-history-refresh" class="btn">Refresh</button>
+          <button id="btn-history-resume" class="btn">Resume job activ</button>
+          <button id="btn-history-retry-failed" class="btn">Retry eșuate</button>
+          <button id="btn-history-export-csv" class="btn">Export CSV</button>
+          <span id="history-status" class="subtle"></span>
+        </div>
+      </div>
+    </section>
+    <div id="settings-backdrop" class="settings-backdrop"></div>
+
+    <!-- Panou Log -->
+    <section id="log-panel" class="log-panel" style="display:none;" aria-label="Log status și erori">
+      <div id="log-resize-handle" class="log-resize-handle" title="Trage pentru redimensionare"></div>
+      <div class="log-panel-header">
+        <h2>Log status</h2>
+        <button id="btn-log-expand" class="btn log-expand-btn" type="button">▴</button>
+        <button id="btn-log-refresh" class="btn">Refresh</button>
+        <button id="btn-log-folder" class="btn" type="button" title="Deschide folderul cu fișierele de log">Deschide folder</button>
+        <button id="btn-log-close" class="btn">×</button>
+      </div>
+      <textarea id="log-content" class="log-content" readonly>Se încarcă...</textarea>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls">
+      <button id="btn-toggle-selection" class="btn" style="display:none" title="Arată / ascunde lista de selecție">Modifică selecția</button>
+      <span id="status-text" class="status-text">Adaugă foldere sursă și destinație</span>
+    </section>
+
+    <!-- Progress -->
+    <section class="progress-section">
+      <div class="progress-bar-container">
+        <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+      </div>
+      <div class="progress-detail">
+        <span id="progress-count"></span>
+        <span id="progress-current" class="subtle"></span>
+      </div>
+    </section>
+
+    <!-- File list — doar nume fișier + status -->
+    <section class="file-list-container">
+      <div class="file-list-header">
+        <span class="col-file">Fișier</span>
+        <span class="col-status">Stare</span>
+      </div>
+      <div id="file-list" class="file-list"></div>
+    </section>
+
+    <!-- Destinație -->
+    <section class="card row" style="border-top:1px solid var(--border);border-bottom:0;">
+      <label class="label-bold">Destinație:</label>
+      <span id="dest-path" class="path-text subtle">lângă fișierele sursă (implicit)</span>
+      <button id="btn-dest" class="btn btn-primary">Alege…</button>
+      <button id="btn-dest-clear" class="btn btn-danger" title="Revino la lângă sursă" style="display:none">×</button>
+    </section>
+
+      </aside>
+
+      <section class="preview-workbench" aria-label="Previzualizare">
+        <div class="preview-toolbar">
+          <div>
+            <span class="panel-kicker">Previzualizare</span>
+            <strong id="main-preview-title">Selectează un fișier din coadă</strong>
+          </div>
+          <div class="preview-toolbar-actions">
+            <span id="preview-mode-badge" class="subtle"></span>
+          </div>
+        </div>
+        <div id="inline-mode-toolbar" class="inline-mode-toolbar" hidden></div>
+        <div class="preview-split">
+          <section class="preview-pane source-pane">
+            <div class="pane-title">
+              <span class="panel-kicker">Document sursă</span>
+              <span id="main-preview-source-meta" class="subtle">PDF / imagine</span>
+            </div>
+            <div id="main-preview-source-body" class="pane-body">
+            <div class="paper-preview">
+              <div class="paper-line title"></div>
+              <div class="paper-line wide"></div>
+              <div class="paper-line"></div>
+              <div class="paper-line short"></div>
+              <div class="paper-box"></div>
+              <div class="paper-line wide"></div>
+              <div class="paper-line"></div>
+              <div class="paper-line short"></div>
+            </div>
+            </div>
+          </section>
+          <section class="preview-pane extracted-pane">
+            <div class="pane-title">
+              <span class="panel-kicker">Text extras</span>
+              <span id="main-preview-ocr-meta" class="subtle">postprocesare OCR</span>
+            </div>
+            <div id="main-preview-result-body" class="pane-body">
+              <div class="ocr-preview-text" id="main-preview-text">
+                Selectează un fișier. Preprocesarea și postprocesarea OCR se afișează aici, în acest workbench.
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- Dicționar utilizator — ca în atelier.jsx -->
+    <div class="user-dict-bar">
+      <span class="panel-kicker">Dicționar utilizator</span>
+      <span class="subtle">· aplicația învață din corecturi</span>
+      <span class="header-sep" style="margin:0 8px;"></span>
+      <span id="user-dict-words" class="user-dict-words"></span>
+      <span class="header-spacer"></span>
+      <input type="text" id="user-word-input" class="text-input" placeholder="cuvânt acceptat" style="min-width:160px;height:28px;" />
+      <button id="btn-user-word-add" class="btn">Adaugă</button>
+      <button id="btn-user-word-remove" class="btn btn-danger">Șterge</button>
+    </div>
+
+    <!-- Summary -->
+    <section id="summary" class="summary"></section>
+
+    <!-- Warning -->
+    <div id="warning" class="warning" style="display:none"></div>
+
+    <!-- Modal Compară Motoare (1 pagină side-by-side) -->
+    <div id="compare-modal" class="compare-modal" hidden>
+      <div class="compare-modal-card">
+        <div class="compare-modal-header">
+          <div>
+            <h2 style="margin:0;font-size:16px;">Compară motoare OCR</h2>
+            <span id="compare-modal-subtitle" class="subtle">Rulează rapid o singură pagină prin motoarele disponibile.</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label class="inline-label">Pagina: <input type="number" id="compare-page-input" min="1" value="1" style="width:64px;" /></label>
+            <label class="checkbox-label"><input type="checkbox" id="compare-include-docling" /> Include Docling</label>
+            <button id="btn-compare-run" class="btn btn-primary" type="button">Rulează</button>
+            <button id="btn-compare-close" class="btn" type="button">Închide</button>
+          </div>
+        </div>
+        <div id="compare-modal-status" class="subtle" style="margin:6px 0;"></div>
+        <div id="compare-results-grid" class="compare-results-grid"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

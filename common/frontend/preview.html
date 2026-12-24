@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview — BatchOCR</title>
+  <link rel="icon" type="image/png" href="./src/assets/logo.png" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body class="preview-body-standalone">
+  <div id="preview-window-root" class="preview-window-root">
+    <header class="preview-header">
+      <span id="preview-title" class="preview-title"></span>
+      <span id="preview-mode-label" class="subtle"></span>
+    </header>
+
+    <div id="preview-preocr-toolbar" class="preview-toolbar" hidden>
+      <label>Pagini:
+        <input type="text" id="preview-range-input" placeholder="1-5, 8, 10-20" />
+      </label>
+      <button id="preview-btn-all" class="btn">Toate</button>
+      <button id="preview-btn-none" class="btn">Niciuna</button>
+      <button id="preview-btn-invert" class="btn">Inversează</button>
+      <span id="preview-selected-count" class="subtle"></span>
+    </div>
+
+    <div id="preview-preprocess-toolbar" class="preview-toolbar" hidden>
+      <label>Pagini:
+        <input type="text" id="preview-preprocess-range-input" placeholder="1-5, 8, 10-20" />
+      </label>
+      <button id="preview-preprocess-all" class="btn">Toate</button>
+      <button id="preview-preprocess-none" class="btn">Niciuna</button>
+      <button id="preview-preprocess-invert" class="btn">Inversează</button>
+      <span id="preview-preprocess-selected-count" class="subtle"></span>
+      <span class="spacer"></span>
+      <button id="preview-preprocess-first" class="btn">⏮</button>
+      <button id="preview-preprocess-prev" class="btn">◀</button>
+      <span><input type="number" id="preview-preprocess-page-input" min="1" style="width:4em" /> / <span id="preview-preprocess-page-total"></span></span>
+      <button id="preview-preprocess-next" class="btn">▶</button>
+      <button id="preview-preprocess-last" class="btn">⏭</button>
+      <button id="preview-preprocess-rotate" class="btn" title="Rotește pagina curentă cu 90°">↻ Rotește</button>
+      <span id="preview-preprocess-label" class="subtle"></span>
+    </div>
+
+    <div id="preview-postocr-toolbar" class="preview-toolbar" hidden>
+      <button id="preview-first" class="btn">⏮</button>
+      <button id="preview-prev" class="btn">◀</button>
+      <span><input type="number" id="preview-page-input" min="1" style="width:4em" /> / <span id="preview-page-total"></span></span>
+      <button id="preview-next" class="btn">▶</button>
+      <button id="preview-last" class="btn">⏭</button>
+      <button id="preview-copy" class="btn" title="Copiază textul (selecția sau toată pagina)">⧉ Copiază</button>
+      <button id="preview-edit" class="btn" title="Activează editarea textului OCR">Editează</button>
+      <button id="preview-save" class="btn" title="Salvează corecturile OCR" disabled>Salvează</button>
+      <button id="preview-bold" class="btn rich-edit" title="Bold" disabled>B</button>
+      <button id="preview-italic" class="btn rich-edit" title="Italic" disabled><i>I</i></button>
+      <button id="preview-underline" class="btn rich-edit" title="Subliniat" disabled><u>U</u></button>
+      <select id="preview-style-select" class="rich-edit" title="Stil paragraf" disabled>
+        <option value="body">Text</option>
+        <option value="heading1">Titlu 1</option>
+        <option value="heading2">Titlu 2</option>
+        <option value="quote">Citat</option>
+      </select>
+      <select id="preview-size-select" class="rich-edit" title="Mărime text" disabled>
+        <option value="">Mărime</option>
+        <option value="10pt">10</option>
+        <option value="11pt">11</option>
+        <option value="12pt">12</option>
+        <option value="14pt">14</option>
+        <option value="16pt">16</option>
+        <option value="18pt">18</option>
+      </select>
+      <button id="preview-align-left" class="btn rich-edit" title="Aliniază stânga" disabled>St</button>
+      <button id="preview-align-center" class="btn rich-edit" title="Centrează" disabled>C</button>
+      <button id="preview-align-right" class="btn rich-edit" title="Aliniază dreapta" disabled>Dr</button>
+      <button id="preview-align-justify" class="btn rich-edit" title="Justifică" disabled>J</button>
+      <button id="preview-suspect-prev" class="btn" title="Mergi la cuvântul suspect anterior">◀ Suspect</button>
+      <button id="preview-suspect-next" class="btn" title="Mergi la următorul cuvânt suspect">Suspect ▶</button>
+      <button id="preview-accept-suspect" class="btn" title="Acceptă cuvântul suspect curent în sesiunea curentă">Acceptă</button>
+      <button id="preview-ignore-suspect" class="btn" title="Ignoră doar apariția curentă">Ignoră</button>
+      <button id="preview-add-word" class="btn" title="Adaugă cuvântul selectat în dicționarul utilizatorului">+ Dicționar</button>
+      <label class="compact-label" title="Cuvinte sub acest confidence sunt marcate ca suspecte">
+        Conf <input type="number" id="preview-confidence-threshold" min="0" max="100" step="1" value="70" />
+      </label>
+      <span id="preview-suspect-count" class="subtle"></span>
+      <button id="preview-open-txt" class="btn" title="Deschide fișierul .txt generat" hidden>📄 .txt</button>
+      <button id="preview-open-docx" class="btn" title="Deschide fișierul .docx generat" hidden>📝 .docx</button>
+      <button id="preview-open-pdf" class="btn" title="Deschide PDF-ul căutabil generat" hidden>🔎 PDF</button>
+      <span class="spacer"></span>
+      <button id="preview-zoom-out" class="btn">−</button>
+      <span id="preview-zoom-label">100%</span>
+      <button id="preview-zoom-in" class="btn">+</button>
+      <button id="preview-zoom-fit" class="btn" title="Potrivește la lățimea ferestrei">⤢ Fit</button>
+    </div>
+
+    <div class="preview-body">
+      <div id="preview-thumbs" class="preview-thumbs" hidden></div>
+      <div id="preview-split" class="preview-split" hidden>
+        <div class="preview-image-wrap">
+          <img id="preview-image" alt="" />
+          <canvas id="preview-overlay-canvas"></canvas>
+        </div>
+        <div class="preview-text-wrap" id="preview-text"></div>
+      </div>
+      <div id="preview-compare" class="preview-compare" hidden>
+        <div class="preview-compare-pane">
+          <div class="preview-compare-label">Original</div>
+          <div class="preview-image-wrap preview-compare-frame">
+            <img id="preview-compare-original" alt="" />
+          </div>
+        </div>
+        <div class="preview-compare-pane">
+          <div class="preview-compare-label">Preprocesat</div>
+          <div class="preview-image-wrap preview-compare-frame">
+            <img id="preview-compare-processed" alt="" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/preview-entry.js"></script>
+</body>
+</html>

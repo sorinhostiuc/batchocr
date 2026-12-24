@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist_frontend/
+common/dist_frontend/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Syncthing temp
+.syncthing.*.tmp
+
+# Build/runtime outputs
+installer_output/
+engine_runtimes/
+build_*/
+dist_*/
+BatchOCR_win2/engine_runtimes/
+BatchOCR_win2/build*/
+BatchOCR_win2/dist*/
+BatchOCR_win2/installer_output/
+BatchOCR_mac2/build_installer/
+BatchOCR_mac2/.venv/
+BatchOCR_mac2/build/
+BatchOCR_mac2/dist/
+BatchOCR_mac2/installer_output/
+
+# Runtime state
+prefs.json
+profiles.json
+job_history.json
+active_job.json
+hot_folders.json
+hot_folders_state.json
+layout_templates.json
+job_history_exports/
+.batchocr_cache/
+user_words.txt
+
+# Generated installer binaries
+*.dmg
+*.exe
+*.pkg
+
+# Secrets / local
+*.local.json
+.sandbox*/
+auth.json
+cap_sid
+
+# Python/Node local
+venv*/

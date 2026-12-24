@@ -1,0 +1,23 @@
+# BatchOCR v4 (Windows) — 4 motoare rapide: OS Native (Windows OCR), Tesseract, RapidOCR (PP-OCRv5 ONNX), Docling.
+
+PyMuPDF>=1.23.0
+pytesseract>=0.3.10
+Pillow>=10.0.0
+pywebview>=5.3
+spylls>=0.1.7
+python-docx>=1.1.0
+pdf2docx>=0.5.8
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# RapidOCR (PP-OCRv5 Latin pe ONNX Runtime — rapid pe CPU, fără modele VLM mari)
+# Pentru accelerare GPU DirectML pe Windows (Intel/AMD/NVIDIA), înlocuiește
+# `onnxruntime` cu `onnxruntime-directml>=1.18.0` (detectat automat de BatchOCR v4).
+rapidocr>=2.0.0
+onnxruntime>=1.18.0
+
+# Docling (structură, tabele și layout complex, cu backend RapidOCR / Tesseract)
+docling>=2.10.0,<3.0
+docling-core>=2.0.0
+docling-ibm-models>=3.0.0
+

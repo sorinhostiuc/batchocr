@@ -1,0 +1,19 @@
+# Repo partajat Mac<->Windows: normalizăm la LF în repo ca diff-urile să nu
+# mai fie poluate de schimbări de line endings.
+* text=auto
+
+# Scripturi Windows: CRLF la checkout (cmd.exe poate interpreta greșit
+# etichetele din .bat cu LF).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Scripturi unix: întotdeauna LF, altfel shell-ul eșuează pe shebang.
+*.sh text eol=lf
+*.command text eol=lf
+
+# Binare
+*.png binary
+*.ico binary
+*.icns binary
+*.dmg binary
+*.exe binary
